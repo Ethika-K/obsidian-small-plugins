@@ -1,0 +1,10 @@
+{
+  "id": "new-doc-pane",
+  "name": "New Doc Pane",
+  "version": "0.1.10",
+  "minAppVersion": "1.5.0",
+  "description": "Open files sent from outside Obsidian (URI or OS) in a designated tab group without stealing focus from the pane you are working in.",
+  "author": "Ethika-K",
+  "authorUrl": "https://github.com/Ethika-K",
+  "isDesktopOnly": true
+}

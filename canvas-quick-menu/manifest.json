@@ -1,0 +1,10 @@
+{
+  "id": "canvas-quick-menu",
+  "name": "Canvas Quick Menu",
+  "version": "0.1.1",
+  "minAppVersion": "1.5.0",
+  "description": "Add frequently used commands to the canvas right-click menu.",
+  "author": "Ethika-K",
+  "authorUrl": "https://github.com/Ethika-K",
+  "isDesktopOnly": true
+}
