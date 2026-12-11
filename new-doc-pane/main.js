@@ -101,7 +101,7 @@ module.exports = class NewDocPane extends Plugin {
       window.OBS_OPEN_FILE = origOpen;
     });
 
-    // 0.1.11: 목록 감시 — 외부 스크립트가 플러그인 폴더의 open-queue.txt에 보관함 기준 경로를 한 줄씩 적으면 열어 준다.
+    // 0.1.11: 목록 감시 — 외부 스크립트가 플러그인 폴더의 open-queue.txt에 보관함 기준 경로(0.1.12부터 밖 파일은 C:/… 전체 경로)를 한 줄씩 적으면 열어 준다.
     // obsidian:// 주소나 OS 파일 넘기기는 Obsidian 창을 앞으로 끌어와 다른 앱의 초점을 뺏지만, 이 길은 창을 깨우지 않는다 (12-11)
     this.queuePath = `${this.manifest.dir}/open-queue.txt`;
     this.registerInterval(window.setInterval(() => this.drainQueue(), 700));
@@ -128,7 +128,10 @@ module.exports = class NewDocPane extends Plugin {
         }
       }
       for (const [rel, tries] of [...pending]) {
-        const file = this.app.vault.getAbstractFileByPath(rel);
+        // 0.1.12: 전체 경로(C:/…)면 보관함 밖 파일 — Obsidian의 외부 파일 처리("file:" 접두사, OS 파일 넘기기와 같은 해석)로 연다
+        const file = /^[A-Za-z]:\//.test(rel)
+          ? this.app.vault.resolveFilePath(rel) || this.app.vault.getFileByPath("file:" + rel)
+          : this.app.vault.getAbstractFileByPath(rel);
         if (file instanceof TFile) {
           pending.delete(rel);
           await this.openFileInTarget(file);
