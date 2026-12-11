@@ -101,10 +101,47 @@ module.exports = class NewDocPane extends Plugin {
       window.OBS_OPEN_FILE = origOpen;
     });
 
+    // 0.1.11: 목록 감시 — 외부 스크립트가 플러그인 폴더의 open-queue.txt에 보관함 기준 경로를 한 줄씩 적으면 열어 준다.
+    // obsidian:// 주소나 OS 파일 넘기기는 Obsidian 창을 앞으로 끌어와 다른 앱의 초점을 뺏지만, 이 길은 창을 깨우지 않는다 (12-11)
+    this.queuePath = `${this.manifest.dir}/open-queue.txt`;
+    this.registerInterval(window.setInterval(() => this.drainQueue(), 700));
+
     // 0.1.4: 받는 창 탭 줄에 주황 선 표시 — 창 배치가 바뀔 때마다 다시 칠한다
     this.app.workspace.onLayoutReady(() => this.markTarget());
     this.registerEvent(this.app.workspace.on("layout-change", () => this.markTarget()));
     this.register(() => document.querySelectorAll(".ndp-target").forEach((el) => el.classList.remove("ndp-target")));
+  }
+
+  async drainQueue() {
+    if (this.draining) return;
+    this.draining = true;
+    try {
+      const adapter = this.app.vault.adapter;
+      // 방금 만든 파일은 보관함 색인에 늦게 잡힐 수 있어, 못 찾은 경로는 몇 번 더 기다린다(최대 약 5초)
+      const pending = this.pendingQueue || (this.pendingQueue = new Map());
+      if (await adapter.exists(this.queuePath)) {
+        const text = await adapter.read(this.queuePath);
+        await adapter.remove(this.queuePath);
+        for (const line of text.split(/\r?\n/)) {
+          const rel = line.trim().replace(/\\/g, "/");
+          if (rel && !pending.has(rel)) pending.set(rel, 0);
+        }
+      }
+      for (const [rel, tries] of [...pending]) {
+        const file = this.app.vault.getAbstractFileByPath(rel);
+        if (file instanceof TFile) {
+          pending.delete(rel);
+          await this.openFileInTarget(file);
+        } else if (tries >= 7) {
+          pending.delete(rel);
+          new Notice(T.fileNotFound(rel));
+        } else pending.set(rel, tries + 1);
+      }
+    } catch (e) {
+      console.error("[new-doc-pane] open-queue failed", e);
+    } finally {
+      this.draining = false;
+    }
   }
 
   markTarget() {
